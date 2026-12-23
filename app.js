@@ -264,6 +264,11 @@ function pickMonth(cells, wanted) {
   return has.some(function (c) { return c.key === wanted; }) ? wanted : has[0].key;
 }
 
+/** 一番上の題名。読みを小さく上に、名前を大きく出す */
+function wordmark() {
+  return '<div class="wordmark"><small>みちしるべ</small><span>道標</span></div>';
+}
+
 /** 端末の控えの古さ（savedAt・now はミリ秒） */
 function freshness(savedAt, now) {
   if (!savedAt) return "";
@@ -295,7 +300,7 @@ function isDesktopApp(ua) {
 
 if (typeof module !== "undefined") {
   module.exports = { readQuery, upcomingDates, pastDates, undatedRows, groupRequirements, credentialCards, statusLabel, nextStatus, labelOf, targetYmd,
-    urgency, daysLabel, sizeClass, parseKeyInput, installUrl, parentStatuses, gapSummary, groupByMonth, filterDates, thresholdList, toggleThreshold, timelineModel, monthCells, pickMonth, freshness, chooseKey, safeUrl, isDesktopApp };
+    urgency, daysLabel, sizeClass, parseKeyInput, installUrl, parentStatuses, gapSummary, groupByMonth, filterDates, thresholdList, toggleThreshold, timelineModel, monthCells, pickMonth, wordmark, freshness, chooseKey, safeUrl, isDesktopApp };
 }
 
 // ---------------------------------------------------------------- 画面（ブラウザでだけ動く）
@@ -418,10 +423,10 @@ if (typeof document !== "undefined") (function () {
     return h;
   }
   function shell(body) {
-    return '<aside class="rail"><div class="wordmark"><small>資格・学会の</small><span>期限</span></div>' +
+    return '<aside class="rail">' + wordmark() +
       '<nav aria-label="メニュー">' + navButtons(false) + "</nav>" +
       '<button type="button" class="rail-foot" data-act="sync" data-k="sync-rail">' + ic("sync") + "<span><b>" + esc(syncText()) + "</b>お知らせは LINE へ</span></button></aside>" +
-      '<header class="topbar"><div class="wordmark"><small>資格・学会の</small><span>期限</span></div>' +
+      '<header class="topbar">' + wordmark() +
       '<button type="button" class="sync" data-act="sync" data-k="sync-top">' + ic("sync") + esc(syncText()) + "</button></header>" +
       '<main id="main"><div class="inner">' + banner() + body + "</div></main>" +
       '<nav class="tabbar" aria-label="メニュー">' + navButtons(true) + "</nav>" +
@@ -657,7 +662,7 @@ if (typeof document !== "undefined") (function () {
   // ---- 合言葉を入れる画面
   function viewKey() {
     return '<div class="keyscreen"><form class="card keycard" id="key-form" novalidate>' +
-      '<div class="wordmark"><small>資格・学会の</small><span>期限</span></div>' +
+      wordmark() +
       "<p>LINE に届いたリンクを貼るか、合言葉を入れてください。この端末が覚えるので、次からは要りません。</p>" +
       '<label class="f">リンクまたは合言葉<input type="text" id="key-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://… または合言葉"></label>' +
       (state.keyError ? '<p class="error" role="alert">' + esc(state.keyError) + "</p>" : "") +
