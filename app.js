@@ -263,9 +263,14 @@ function safeUrl(u) {
   return /^https?:\/\//i.test(s) ? s : "";
 }
 
+/** パソコン用アプリ（tools/desktop_app）の中で開いているか。アプリが User-Agent に足す名前で見分ける */
+function isDesktopApp(ua) {
+  return /(^|\s)CredentialDeadlineApp\//.test(String(ua === null || ua === undefined ? "" : ua));
+}
+
 if (typeof module !== "undefined") {
   module.exports = { readQuery, upcomingDates, pastDates, undatedRows, groupRequirements, credentialCards, statusLabel, nextStatus, labelOf, targetYmd,
-    urgency, daysLabel, sizeClass, parseKeyInput, installUrl, parentStatuses, gapSummary, groupByMonth, filterDates, thresholdList, toggleThreshold, timelineModel, freshness, chooseKey, safeUrl };
+    urgency, daysLabel, sizeClass, parseKeyInput, installUrl, parentStatuses, gapSummary, groupByMonth, filterDates, thresholdList, toggleThreshold, timelineModel, freshness, chooseKey, safeUrl, isDesktopApp };
 }
 
 // ---------------------------------------------------------------- 画面（ブラウザでだけ動く）
@@ -754,7 +759,7 @@ if (typeof document !== "undefined") (function () {
   // ---- 起動
   function isIos() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
   function setupApp() {
-    state.standalone = !!((window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone);
+    state.standalone = !!((window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone || isDesktopApp(navigator.userAgent));
     // iPhone では、ホーム画面に追加したときに今のリンク（鍵つき）がそのまま残るよう、manifest を付けない
     if (!isIos()) {
       var link = document.createElement("link");
