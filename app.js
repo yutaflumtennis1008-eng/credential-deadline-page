@@ -239,6 +239,31 @@ function timelineModel(dates, today, monthCount) {
   return { months: months, marks: marks, ranges: ranges, todayPos: pos(t) };
 }
 
+/** 「これから n か月」を月ごとの升にしたもの（スマホの幅で使う）。升には、その月に判定する日がある、これからの予定を近い順に入れる */
+function monthCells(dates, today, monthCount) {
+  var t = parseYmd(today);
+  if (!t) return [];
+  var cells = [], byKey = {};
+  for (var i = 0; i < monthCount; i++) {
+    var m = new Date(t.getFullYear(), t.getMonth() + i, 1);
+    var cell = { key: m.getFullYear() + "-" + (m.getMonth() < 9 ? "0" : "") + (m.getMonth() + 1), year: m.getFullYear(), month: m.getMonth() + 1,
+      current: i === 0, showYear: i > 0 && m.getMonth() === 0, fiscalStart: i > 0 && m.getMonth() === 3, rows: [] };
+    cells.push(cell); byKey[cell.key] = cell;
+  }
+  dates.map(function (d) { return withDays(d, today); })
+    .filter(function (d) { return d.daysLeft !== null && d.daysLeft >= 0; })
+    .sort(function (a, b) { return a.daysLeft - b.daysLeft; })
+    .forEach(function (d) { var c = byKey[d.target.slice(0, 7)]; if (c) c.rows.push(d); });
+  return cells;
+}
+
+/** 開いておく月: 選んだ月に予定があればその月、なければ予定のある最初の月（どこにも無ければ ""） */
+function pickMonth(cells, wanted) {
+  var has = cells.filter(function (c) { return c.rows.length > 0; });
+  if (!has.length) return "";
+  return has.some(function (c) { return c.key === wanted; }) ? wanted : has[0].key;
+}
+
 /** 端末の控えの古さ（savedAt・now はミリ秒） */
 function freshness(savedAt, now) {
   if (!savedAt) return "";
@@ -270,7 +295,7 @@ function isDesktopApp(ua) {
 
 if (typeof module !== "undefined") {
   module.exports = { readQuery, upcomingDates, pastDates, undatedRows, groupRequirements, credentialCards, statusLabel, nextStatus, labelOf, targetYmd,
-    urgency, daysLabel, sizeClass, parseKeyInput, installUrl, parentStatuses, gapSummary, groupByMonth, filterDates, thresholdList, toggleThreshold, timelineModel, freshness, chooseKey, safeUrl, isDesktopApp };
+    urgency, daysLabel, sizeClass, parseKeyInput, installUrl, parentStatuses, gapSummary, groupByMonth, filterDates, thresholdList, toggleThreshold, timelineModel, monthCells, pickMonth, freshness, chooseKey, safeUrl, isDesktopApp };
 }
 
 // ---------------------------------------------------------------- 画面（ブラウザでだけ動く）
@@ -286,7 +311,7 @@ if (typeof document !== "undefined") (function () {
   var NAV = [["home", "ホーム", "home"], ["creds", "資格", "award"], ["dates", "日付", "cal"], ["conf", "設定", "conf"]];
   var state = {
     api: "", key: "", data: null, fresh: false, offline: false, savedAt: 0, busy: false, error: "",
-    view: "home", credId: "", filter: "all", editId: "", draft: null, sheet: null, confirmDel: false, setDraft: null, confirmForget: false,
+    view: "home", credId: "", filter: "all", month: "", editId: "", draft: null, sheet: null, confirmDel: false, setDraft: null, confirmForget: false,
     needKey: false, keyError: "", persist: true, toast: "", size: "compact", inLine: false, standalone: false, installEvt: null,
   };
   var device = document.getElementById("app");
@@ -424,8 +449,25 @@ if (typeof document !== "undefined") (function () {
   }
   function cards() { return credentialCards(state.data.credentials, state.data.requirements, state.data.dates, today()); }
 
-  // ---- 「これから 12 か月」の帯
+  // ---- 「これから 12 か月」: スマホの幅では月ごとの升（押した月の予定を下に出す）、広い幅では横の帯
+  function monthGrid() {
+    var cells = monthCells(state.data.dates, today(), 12), open = pickMonth(cells, state.month);
+    var grid = cells.map(function (c) {
+      var n = c.rows.length, note = c.current ? '<small class="now">今月</small>' : c.showYear ? "<small>" + c.year + "</small>" : c.fiscalStart ? "<small>新年度</small>" : "";
+      var head = '<span class="mg-h"><span><b>' + c.month + "</b>月</span>" + note + "</span>";
+      var dots = c.rows.slice(0, 4).map(function (r) { return '<i class="' + urgency(r.daysLeft) + (r["確定/推定"] === "推定" ? " est" : "") + '"></i>'; }).join("") + (n > 4 ? "<em>+" + (n - 4) + "</em>" : "");
+      var label = c.year + " 年 " + c.month + " 月、" + (n ? "予定 " + n + " 件" : "予定なし");
+      if (!n) return '<div class="mg-c none" role="img" aria-label="' + label + '">' + head + '<span class="mg-d"></span></div>';
+      return '<button type="button" class="mg-c" data-act="month" data-v="' + c.key + '" data-k="mg-' + c.key + '" aria-pressed="' + (c.key === open) + '" aria-label="' + label + '">' + head + '<span class="mg-d">' + dots + "</span></button>";
+    }).join("");
+    var sel = cells.filter(function (c) { return c.key === open; })[0];
+    return '<div class="mg">' + grid + "</div>" + (sel
+      ? '<div class="mg-list"><p class="mg-t"><span><b>' + sel.month + "</b>月の予定</span><span>" + sel.rows.length + " 件</span></p>" + sel.rows.map(function (r) { return dateRow(r).replace('data-k="d-', 'data-k="md-'); }).join("") + "</div>"
+      : '<p class="empty">これから 12 か月の予定はありません。</p>');
+  }
   function timeline() {
+    var title = '<div class="sec-title"><h2>これから 12 か月</h2><span class="legend"><span><i></i>確定</span><span><i class="h"></i>推定</span></span></div>';
+    if (state.size === "compact") return '<section class="card strip">' + title + monthGrid() + "</section>";
     var m = timelineModel(state.data.dates, today(), 12), h = '<div class="tl-base"></div>';
     m.months.forEach(function (x, i) {
       h += '<span class="tl-m" style="left:' + x.pos + '%">' + (x.showYear && !(i === 0 && state.size !== "expanded") ? "<b>" + x.year + "</b>" : "") + x.month + (state.size === "expanded" ? "月" : "") + "</span>";
@@ -438,7 +480,7 @@ if (typeof document !== "undefined") (function () {
       var text = esc(x.label) + "　" + md(x.target) + "　" + daysLabel(x.daysLeft);
       h += '<button type="button" class="tl-mark ' + x.urgency + (x.estimated ? " est" : "") + '" style="left:' + x.pos + '%" data-act="date" data-id="' + esc(x.id) + '" title="' + text + '" aria-label="' + text + '"><i></i></button>';
     });
-    return '<section class="card strip"><div class="sec-title"><h2>これから 12 か月</h2><span class="legend"><span><i></i>確定</span><span><i class="h"></i>推定</span></span></div><div class="tl">' + h + "</div></section>";
+    return '<section class="card strip">' + title + '<div class="tl">' + h + "</div></section>";
   }
 
   // ---- ホーム
@@ -673,6 +715,7 @@ if (typeof document !== "undefined") (function () {
     credlist: function () { go("creds"); },
     sync: function () { if (!state.busy) load(); },
     filter: function (el) { state.filter = el.getAttribute("data-v"); render(); },
+    month: function (el) { state.month = el.getAttribute("data-v"); render(); },
     req: function (el) {
       var id = el.getAttribute("data-id");
       if (state.editId === id) { state.editId = ""; state.draft = null; } else { state.editId = id; state.draft = newDraft(findReq(id)); }
