@@ -652,7 +652,7 @@ if (typeof document !== "undefined") (function () {
       '<section class="card set"><h2>このアプリを入れる</h2>' + install + "</section>" +
       '<section class="card set"><h2>つながり</h2><dl class="kv"><dt>データ</dt><dd>Google スプレッドシート</dd>' +
       "<dt>最後の更新</dt><dd>" + (state.savedAt ? esc(freshness(state.savedAt, Date.now())) + "（" + hhmm(state.savedAt) + "）" : "まだ") + "</dd>" +
-      "<dt>今日の日付</dt><dd>" + esc(today()) + "</dd><dt>色の決まり</dt><dd>7 日以内は赤、30 日以内は黄。日数の文字でも示します。</dd></dl>" +
+      "<dt>今日の日付</dt><dd>" + esc(today()) + "</dd><dt>色の決まり</dt><dd>7 日以内は赤、30 日以内は橙。日数の文字でも示します。</dd></dl>" +
       '<button type="button" class="btn ghost start" data-act="sync">' + ic("sync") + "今すぐ読み直す</button></section>" +
       '<section class="card set"><h2>この端末の合言葉</h2><p class="help">合言葉とデータの控えを、この端末に覚えさせています。端末を手放すときは消してください。</p>' +
       (state.confirmForget ? '<div class="row"><button type="button" class="btn danger" data-act="forget" data-k="fg2">本当に消す</button><button type="button" class="btn ghost" data-act="cancelforget">やめる</button></div>'

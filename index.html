@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#EEF1EF" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0D1412" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2EEE5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111829" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="期限">
@@ -17,14 +17,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@600;700&display=swap" rel="stylesheet">
 <style>
-/* 設計: 深い緑の墨と白い紙。見出しは明朝、本文はゴシック、日数は細長い数字。
+/* 設計: 紺の墨と生成りの紙に、金の差し色（アイコンと同じ色使い）。見出しは明朝、本文はゴシック、日数は細長い数字。
+   注意の色（30 日以内）は、金と紛れないように橙にしてある。
    主役は「次の締切の日数」と「12 か月の帯」。幅で 3 段（スマホ = 下のタブ / 中 = 細いナビ / パソコン = ナビと 2 列）。
    manifest は app.js が付ける（iPhone では付けない。理由は app.js の setupApp）。 */
 :root {
-  --bg: #EEF1EF; --surface: #FFFFFF; --surface-2: #F5F7F6; --ink: #13201D; --muted: #5C6966; --line: #D9E0DD;
-  --accent: #0C5F56; --accent-ink: #FFFFFF; --accent-soft: #DCEDE9;
-  --urgent: #BF351B; --urgent-ink: #FFFFFF; --urgent-soft: #FBE5DF; --warn: #8F5B00; --warn-soft: #F7EACD;
-  --rail: #0F2B27; --rail-ink: #E3EDEA; --rail-muted: #9DB5AF; --rail-urgent: #FF9279; --rail-warn: #F2C566;
+  --bg: #F2EEE5; --surface: #FFFDF8; --surface-2: #F8F4EA; --ink: #1A2238; --muted: #655F50; --line: #E0D8C6;
+  --accent: #27365E; --accent-ink: #F6E7BD; --accent-soft: #F0E5C8;
+  --urgent: #B8321A; --urgent-ink: #FFFFFF; --urgent-soft: #FADFD7; --warn: #A04A00; --warn-soft: #FBE3CC;
+  --rail: #1D2742; --rail-ink: #F3EEE2; --rail-muted: #B4AFA0; --rail-urgent: #FF9279; --rail-warn: #FFB45E;
+  --gold: #DCC188; --gold-num: #E9CF93; --gold-line: #BCA478; --title: #1A2238;
   --font-display: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
   --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic UI", system-ui, sans-serif;
   --font-num: "Barlow Condensed", "Zen Kaku Gothic New", system-ui, sans-serif;
@@ -33,10 +35,11 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #0D1412; --surface: #151E1B; --surface-2: #1B2622; --ink: #E4ECE9; --muted: #93A29D; --line: #2A3632;
-    --accent: #5CC7B3; --accent-ink: #06211C; --accent-soft: #173B34;
-    --urgent: #FF8468; --urgent-ink: #2A0C05; --urgent-soft: #45211A; --warn: #E8B755; --warn-soft: #3C3014;
-    --rail: #0A110F; --rail-ink: #E3EDEA; --rail-muted: #8FA6A0; --rail-urgent: #FF9279; --rail-warn: #F2C566;
+    --bg: #111829; --surface: #1A2338; --surface-2: #212B44; --ink: #ECEEF5; --muted: #9BA5BD; --line: #2E3955;
+    --accent: #DCC188; --accent-ink: #1A2238; --accent-soft: #2C3654;
+    --urgent: #FF8468; --urgent-ink: #2A0C05; --urgent-soft: #4A2320; --warn: #FFB45E; --warn-soft: #45331C;
+    --rail: #0C1222; --rail-ink: #ECEEF5; --rail-muted: #94A0BC; --rail-urgent: #FF9279; --rail-warn: #FFB45E;
+    --gold: #DCC188; --gold-num: #E9CF93; --gold-line: #6B6048; --title: #E9CF93;
   }
 }
 
@@ -59,7 +62,7 @@ a { color: var(--accent); }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left)); background: var(--bg); }
 .wordmark { font-family: var(--font-display); font-weight: 700; line-height: 1.1; }
 .wordmark small { display: block; font-size: 11px; letter-spacing: .14em; font-weight: 600; opacity: .75; }
-.wordmark span { font-size: 22px; letter-spacing: .06em; }
+.wordmark span { font-size: 22px; letter-spacing: .06em; color: var(--title); }
 .sync { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); white-space: nowrap; }
 .sync .ic { width: 15px; height: 15px; }
 main { overflow-y: auto; min-height: 0; padding: 4px calc(16px + env(safe-area-inset-right)) 28px calc(16px + env(safe-area-inset-left)); -webkit-overflow-scrolling: touch; }
@@ -74,12 +77,12 @@ main { overflow-y: auto; min-height: 0; padding: 4px calc(16px + env(safe-area-i
 .device:not([data-size="compact"]) .topbar, .device:not([data-size="compact"]) .tabbar { display: none; }
 .device:not([data-size="compact"]) .rail { display: flex; flex-direction: column; gap: 28px; background: var(--rail); color: var(--rail-ink); padding: calc(26px + env(safe-area-inset-top)) 12px 18px calc(12px + env(safe-area-inset-left)); width: 84px; align-items: center; }
 .device:not([data-size="compact"]) main { padding: 28px 28px 40px; }
-.rail .wordmark small { font-size: 9px; letter-spacing: .05em; text-align: center; }
-.rail .wordmark span { font-size: 24px; display: block; text-align: center; }
+.rail .wordmark small { font-size: 9px; letter-spacing: .05em; text-align: center; color: var(--gold); opacity: 1; }
+.rail .wordmark span { font-size: 24px; display: block; text-align: center; color: var(--gold-num); }
 .rail nav { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .rail nav button { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; padding: 9px 4px; border-radius: 10px; color: var(--rail-muted); }
 .rail nav button:hover { color: var(--rail-ink); background: rgba(255,255,255,.06); }
-.rail nav button[aria-current="page"] { background: rgba(255,255,255,.12); color: #fff; font-weight: 700; }
+.rail nav button[aria-current="page"] { background: rgba(255,255,255,.12); color: var(--gold-num); font-weight: 700; }
 .rail-foot { margin-top: auto; font-size: 11.5px; color: var(--rail-muted); line-height: 1.5; display: flex; gap: 8px; align-items: flex-start; padding: 8px; border-radius: 10px; }
 .rail-foot:hover { background: rgba(255,255,255,.06); }
 .rail-foot .ic { width: 16px; height: 16px; margin-top: 1px; }
@@ -141,10 +144,11 @@ main { overflow-y: auto; min-height: 0; padding: 4px calc(16px + env(safe-area-i
 
 /* ---- ホーム: 主役（次の締切 ＋ 足りないもの） */
 .hero { display: grid; overflow: hidden; }
-.hero-next { background: var(--rail); color: var(--rail-ink); padding: 20px 20px 22px; display: flex; flex-direction: column; gap: 4px; text-align: left; width: 100%; }
-.hero-next .eyebrow { color: var(--rail-muted); }
+.hero-next { background: var(--rail); color: var(--rail-ink); border-bottom: 2px solid var(--gold-line); padding: 20px 20px 22px; display: flex; flex-direction: column; gap: 4px; text-align: left; width: 100%; }
+.hero-next .eyebrow { color: var(--gold); }
 .count { display: flex; align-items: baseline; gap: 8px; line-height: 1; margin: 6px 0 8px; }
 .count .pre, .count .unit { font-size: 16px; font-weight: 700; }
+.count .num, .count .pre, .count .unit { color: var(--gold-num); }
 .count .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 92px; font-weight: 600; letter-spacing: -.01em; line-height: .86; }
 .count .num.today { font-family: var(--font-display); font-size: 64px; line-height: 1.1; letter-spacing: .04em; }
 .count.urgent .num, .count.urgent .unit, .count.urgent .pre { color: var(--rail-urgent); }
@@ -322,7 +326,7 @@ label.c input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--
 .keycard p { font-size: 14px; }
 
 /* ---- 編集の板（スマホ = 下から / パソコン = 右から） */
-.scrim { position: absolute; inset: 0; background: rgba(8, 16, 14, .45); z-index: 5; display: flex; align-items: flex-end; justify-content: center; }
+.scrim { position: absolute; inset: 0; background: rgba(10, 14, 26, .5); z-index: 5; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { background: var(--surface); width: 100%; max-height: 92%; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; box-shadow: 0 -8px 40px rgba(0,0,0,.25); animation: up .22s ease-out; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 10px; }
 .sheet-head h2 { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: .03em; }
