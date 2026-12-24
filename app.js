@@ -264,6 +264,18 @@ function pickMonth(cells, wanted) {
   return has.some(function (c) { return c.key === wanted; }) ? wanted : has[0].key;
 }
 
+/**
+ * 左右のフリックで移る先のタブ。左へ払うと右隣、右へ払うと左隣。端では止まる（一周しない）。
+ * 横に 56 ピクセル以上、縦の動きの 1.7 倍以上、0.7 秒以内のときだけ。それ以外は ""（縦の送りや、ゆっくりのなぞりと取り違えない）。
+ */
+function swipeTarget(order, current, dx, dy, ms) {
+  if (!isFinite(dx) || !isFinite(dy) || !isFinite(ms)) return "";
+  if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.7 || ms > 700) return "";
+  var i = order.indexOf(current);
+  if (i < 0) return "";
+  return order[i + (dx < 0 ? 1 : -1)] || "";
+}
+
 /** 一番上の題名。読みを小さく上に、名前を大きく出す */
 function wordmark() {
   return '<div class="wordmark"><small>みちしるべ</small><span>道標</span></div>';
@@ -300,7 +312,7 @@ function isDesktopApp(ua) {
 
 if (typeof module !== "undefined") {
   module.exports = { readQuery, upcomingDates, pastDates, undatedRows, groupRequirements, credentialCards, statusLabel, nextStatus, labelOf, targetYmd,
-    urgency, daysLabel, sizeClass, parseKeyInput, installUrl, parentStatuses, gapSummary, groupByMonth, filterDates, thresholdList, toggleThreshold, timelineModel, monthCells, pickMonth, wordmark, freshness, chooseKey, safeUrl, isDesktopApp };
+    urgency, daysLabel, sizeClass, parseKeyInput, installUrl, parentStatuses, gapSummary, groupByMonth, filterDates, thresholdList, toggleThreshold, timelineModel, monthCells, pickMonth, wordmark, swipeTarget, freshness, chooseKey, safeUrl, isDesktopApp };
 }
 
 // ---------------------------------------------------------------- 画面（ブラウザでだけ動く）
@@ -317,7 +329,7 @@ if (typeof document !== "undefined") (function () {
   var state = {
     api: "", key: "", data: null, fresh: false, offline: false, savedAt: 0, busy: false, error: "",
     view: "home", credId: "", filter: "all", month: "", editId: "", draft: null, sheet: null, confirmDel: false, setDraft: null, confirmForget: false,
-    needKey: false, keyError: "", persist: true, toast: "", size: "compact", inLine: false, standalone: false, installEvt: null,
+    needKey: false, keyError: "", persist: true, toast: "", slide: "", size: "compact", inLine: false, standalone: false, installEvt: null,
   };
   var device = document.getElementById("app");
   var root = document.getElementById("root");
@@ -428,7 +440,7 @@ if (typeof document !== "undefined") (function () {
       '<button type="button" class="rail-foot" data-act="sync" data-k="sync-rail">' + ic("sync") + "<span><b>" + esc(syncText()) + "</b>お知らせは LINE へ</span></button></aside>" +
       '<header class="topbar">' + wordmark() +
       '<button type="button" class="sync" data-act="sync" data-k="sync-top">' + ic("sync") + esc(syncText()) + "</button></header>" +
-      '<main id="main"><div class="inner">' + banner() + body + "</div></main>" +
+      '<main id="main"><div class="inner' + (state.slide ? " slide-" + state.slide : "") + '">' + banner() + body + "</div></main>" +
       '<nav class="tabbar" aria-label="メニュー">' + navButtons(true) + "</nav>" +
       (state.busy ? '<div class="progress" aria-hidden="true"></div>' : "") +
       (state.view === "dates" && state.data ? '<button type="button" class="fab" data-act="newdate" aria-label="日付を追加">' + ic("plus") + "</button>" : "") +
@@ -790,6 +802,36 @@ if (typeof document !== "undefined") (function () {
       submit({ op: "updateSettings", しきい値: s.th, 要件アラート先行日数: s.lead, 月初まとめ: s.monthly ? "TRUE" : "FALSE", 通知時刻: s.time, 表示日数: s.days });
     }
   });
+  // 左右のフリックでタブを移る（指でだけ。入力中・シートが開いているとき・画面の端からのなぞりでは動かない）
+  var swipe = null;
+  function swipeBlocked(el) {
+    if (state.sheet || state.editId || state.needKey || !state.key) return true;
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+    for (var e = el; e && e !== root; e = e.parentNode) {
+      if (e.nodeType !== 1) continue;
+      if (e.scrollWidth > e.clientWidth + 1 && /(auto|scroll)/.test(getComputedStyle(e).overflowX)) return true;   // 横に送れる所は、そちらを優先する
+    }
+    return false;
+  }
+  root.addEventListener("touchstart", function (ev) {
+    var t = ev.touches[0], w = window.innerWidth;
+    swipe = null;
+    if (ev.touches.length !== 1 || t.clientX < 24 || t.clientX > w - 24 || swipeBlocked(ev.target)) return;   // 端からのなぞりは、ブラウザの「戻る」に譲る
+    swipe = { x: t.clientX, y: t.clientY, at: Date.now() };
+  }, { passive: true });
+  root.addEventListener("touchmove", function (ev) { if (ev.touches.length !== 1) swipe = null; }, { passive: true });
+  root.addEventListener("touchcancel", function () { swipe = null; }, { passive: true });
+  root.addEventListener("touchend", function (ev) {
+    var s = swipe, t = ev.changedTouches[0];
+    swipe = null;
+    if (!s || !t || ev.touches.length) return;
+    var to = swipeTarget(NAV.map(function (n) { return n[0]; }), state.view, t.clientX - s.x, t.clientY - s.y, Date.now() - s.at);
+    if (!to || swipeBlocked(null)) return;
+    state.slide = t.clientX < s.x ? "l" : "r";
+    go(to);
+    state.slide = "";
+  }, { passive: true });
   document.addEventListener("keydown", function (ev) {
     if (ev.key === "Escape" && state.sheet) { state.sheet = null; state.confirmDel = false; state.error = ""; render(); }
   });

@@ -65,8 +65,13 @@ a { color: var(--accent); }
 .wordmark span { font-size: 22px; letter-spacing: .06em; color: var(--title); }
 .sync { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); white-space: nowrap; }
 .sync .ic { width: 15px; height: 15px; }
-main { overflow-y: auto; min-height: 0; padding: 4px calc(16px + env(safe-area-inset-right)) 28px calc(16px + env(safe-area-inset-left)); -webkit-overflow-scrolling: touch; }
+main { overflow-y: auto; overflow-x: hidden; min-height: 0; padding: 4px calc(16px + env(safe-area-inset-right)) 28px calc(16px + env(safe-area-inset-left)); -webkit-overflow-scrolling: touch; }
 .inner { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+/* フリックでタブを移ったとき、払った向きから中身が入ってくる */
+.inner.slide-l { animation: slide-l .2s cubic-bezier(.2, .7, .3, 1); }
+.inner.slide-r { animation: slide-r .2s cubic-bezier(.2, .7, .3, 1); }
+@keyframes slide-l { from { transform: translateX(36px); opacity: .25; } to { transform: none; opacity: 1; } }
+@keyframes slide-r { from { transform: translateX(-36px); opacity: .25; } to { transform: none; opacity: 1; } }
 .tabbar { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--line); padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); }
 .tabbar button { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); padding: 4px 0; border-radius: 10px; }
 .tabbar button .ic-wrap { display: grid; place-items: center; width: 56px; height: 28px; border-radius: 999px; }
