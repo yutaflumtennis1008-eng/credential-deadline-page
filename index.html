@@ -179,30 +179,13 @@ main { overflow-y: auto; overflow-x: hidden; min-height: 0; padding: 4px calc(16
 .device[data-size="expanded"] .count .num.today { font-size: 84px; }
 .device[data-size="expanded"] .hero-title { font-size: 26px; }
 
-/* ---- 12 か月の帯 */
+/* ---- これから 12 か月 */
 .strip { padding: 14px 16px 12px; }
 .strip .sec-title { margin-bottom: 4px; }
 .legend { display: flex; gap: 12px; font-size: 11.5px; color: var(--muted); align-items: center; }
 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); margin-right: 4px; vertical-align: -1px; }
 .legend i.h { background: transparent; border: 2px solid var(--ink); }
-.tl { position: relative; height: 74px; margin: 0 6px; }
-.tl-m { position: absolute; top: 0; font-size: 11px; color: var(--muted); transform: translateX(3px); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tl-m b { color: var(--ink); font-weight: 700; margin-right: 3px; }
-.tl-g { position: absolute; top: 20px; bottom: 16px; width: 1px; background: var(--line); }
-.tl-g.fy { background: var(--ink); width: 2px; top: 16px; }
-.tl-fy { position: absolute; bottom: 0; font-size: 10.5px; font-weight: 700; transform: translateX(-50%); white-space: nowrap; }
-.tl-base { position: absolute; left: 0; right: 0; top: 39px; height: 2px; background: var(--line); border-radius: 1px; }
-.tl-range { position: absolute; top: 35px; height: 10px; border-radius: 5px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
-.tl-today { position: absolute; top: 18px; bottom: 14px; width: 2px; background: var(--urgent); transform: translateX(-1px); }
-.tl-today::after { content: "今日"; position: absolute; bottom: -15px; left: 50%; transform: translateX(-50%); font-size: 10.5px; font-weight: 700; color: var(--urgent); white-space: nowrap; }
-.tl-mark { position: absolute; top: 40px; width: 24px; height: 24px; transform: translate(-50%, -50%); display: grid; place-items: center; border-radius: 50%; }
-.tl-mark i { width: 11px; height: 11px; border-radius: 50%; background: var(--ink); border: 2px solid var(--ink); box-shadow: 0 0 0 2px var(--surface); transition: transform .15s; }
-.tl-mark.est i { background: var(--surface); }
-.tl-mark.warn i { background: var(--warn); border-color: var(--warn); }
-.tl-mark.urgent i { background: var(--urgent); border-color: var(--urgent); width: 13px; height: 13px; }
-.tl-mark.warn.est i, .tl-mark.urgent.est i { background: var(--surface); }
-.tl-mark:hover i { transform: scale(1.35); }
-/* スマホの幅: 月ごとの升 */
+/* 狭い幅: 月ごとの升（押した月の予定を下に出す） */
 .mg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 .mg-c { display: flex; flex-direction: column; justify-content: space-between; gap: 7px; min-height: 58px; padding: 7px 9px 9px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); text-align: left; }
 .mg-c.none { background: transparent; border-style: dashed; }
@@ -224,6 +207,35 @@ main { overflow-y: auto; overflow-x: hidden; min-height: 0; padding: 4px calc(16
 .mg-t b { font-family: var(--font-num); font-size: 19px; font-weight: 600; color: var(--ink); margin-right: 2px; letter-spacing: 0; }
 .mg-list .drow { padding-inline: 16px; }
 .mg-list .drow:first-of-type { border-top: 0; }
+/* 広い幅（1000 以上）: 月ごとの升に、予定の日と名前を並べる */
+.mb { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+@media (min-width: 1280px) { .mb { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.mb-c { display: flex; flex-direction: column; min-width: 0; padding: 9px 6px 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
+.mb-c.none { background: transparent; border-style: dashed; }
+.mb-c.now { border-style: solid; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.mb-h { display: flex; align-items: baseline; gap: 6px; padding: 0 6px 6px; font-size: 12px; color: var(--muted); line-height: 1.2; white-space: nowrap; }
+.mb-h b { font-family: var(--font-num); font-size: 24px; font-weight: 600; color: var(--ink); margin-right: 1px; font-variant-numeric: tabular-nums; }
+.mb-c.none .mb-h b { color: var(--muted); font-weight: 500; }
+.mb-h small { font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.mb-h small.now { color: var(--urgent); font-weight: 700; }
+.mb-h em { margin-left: auto; font-style: normal; font-size: 11px; font-variant-numeric: tabular-nums; }
+.mb-e { padding: 0 6px 4px; font-size: 11.5px; color: var(--muted); opacity: .8; }
+.mb-i { display: block; width: 100%; padding: 7px 6px 8px; text-align: left; border-top: 1px solid var(--line); }
+.mb-i:hover { background: var(--surface); }
+.mb-t { display: flex; align-items: center; gap: 5px; line-height: 1; white-space: nowrap; }
+.mb-t i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); border: 2px solid var(--ink); }
+.mb-i.est .mb-t i { background: transparent; }
+.mb-i.warn .mb-t i { background: var(--warn); border-color: var(--warn); }
+.mb-i.urgent .mb-t i { background: var(--urgent); border-color: var(--urgent); }
+.mb-i.warn.est .mb-t i, .mb-i.urgent.est .mb-t i { background: transparent; }
+.mb-t b { font-family: var(--font-num); font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 2px; }
+.mb-t small { font-size: 11px; color: var(--muted); }
+.mb-t em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mb-i.warn .mb-t em { color: var(--warn); font-weight: 700; }
+.mb-i.urgent .mb-t em { color: var(--urgent); font-weight: 700; }
+.mb-n { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; margin-top: 4px; font-size: 12.5px; line-height: 1.4; }
+.mb-more { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin: 2px 6px 0; padding: 4px 0; font-size: 12px; font-weight: 700; color: var(--accent); }
+.mb-more .ic { width: 14px; height: 14px; }
 
 /* ---- ホーム: 2 列 */
 .home-cols { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }

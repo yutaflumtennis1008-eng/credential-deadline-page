@@ -209,36 +209,6 @@ function toggleThreshold(s, n) {
   return list.sort(function (a, b) { return b - a; }).join(",");
 }
 
-/** 「これから n か月」の帯。位置はすべて 0〜100（帯の左端から右端） */
-function timelineModel(dates, today, monthCount) {
-  var t = parseYmd(today);
-  if (!t) return { months: [], marks: [], ranges: [], todayPos: 0 };
-  var start = new Date(t.getFullYear(), t.getMonth(), 1);
-  var end = new Date(start.getFullYear(), start.getMonth() + monthCount, 1);
-  var utc = function (d) { return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
-  var span = utc(end) - utc(start);
-  var pos = function (d) { return Math.max(0, Math.min(100, (utc(d) - utc(start)) / span * 100)); };
-  var months = [];
-  for (var i = 0; i < monthCount; i++) {
-    var m = new Date(start.getFullYear(), start.getMonth() + i, 1);
-    months.push({ year: m.getFullYear(), month: m.getMonth() + 1, pos: pos(m), showYear: i === 0 || m.getMonth() === 0, fiscalStart: i > 0 && m.getMonth() === 3 });
-  }
-  var rows = dates.map(function (d) { return withDays(d, today); })
-    .filter(function (d) { return d.daysLeft !== null && d.daysLeft >= 0 && parseYmd(d.target) < end; })
-    .sort(function (a, b) { return a.daysLeft - b.daysLeft; });
-  var marks = rows.map(function (d) {
-    return { id: d.id, pos: pos(parseYmd(d.target)), daysLeft: d.daysLeft, urgency: urgency(d.daysLeft), estimated: d["確定/推定"] === "推定", label: d.label, target: d.target };
-  });
-  var ranges = [];
-  rows.forEach(function (d) {
-    var s = parseYmd(d.開始日), e = parseYmd(d.終了日);
-    if (!s || !e) return;
-    var from = pos(s < t ? t : s), to = pos(e);
-    if (to > from) ranges.push({ id: d.id, from: from, to: to });
-  });
-  return { months: months, marks: marks, ranges: ranges, todayPos: pos(t) };
-}
-
 /** 「これから n か月」を月ごとの升にしたもの（スマホの幅で使う）。升には、その月に判定する日がある、これからの予定を近い順に入れる */
 function monthCells(dates, today, monthCount) {
   var t = parseYmd(today);
@@ -262,6 +232,21 @@ function pickMonth(cells, wanted) {
   var has = cells.filter(function (c) { return c.rows.length > 0; });
   if (!has.length) return "";
   return has.some(function (c) { return c.key === wanted; }) ? wanted : has[0].key;
+}
+
+/** 「これから 12 か月」の見せ方: 窓の幅が 1000 以上なら、升の中に予定の日と名前を並べる（board）。それより狭ければ、押した月の予定を下に出す（grid） */
+function monthView(width) {
+  return width >= 1000 ? "board" : "grid";
+}
+
+/**
+ * 月の升に並べる予定を max 行までにする（パソコンの幅で使う）。入りきるならそのまま。
+ * あふれるときは「ほか n 件」の 1 行を足しても max 行に収まるよう、max - 1 件だけ出す。
+ */
+function capRows(rows, max) {
+  var m = max >= 1 ? Math.floor(max) : 1;
+  if (rows.length <= m) return { shown: rows.slice(), more: 0 };
+  return { shown: rows.slice(0, m - 1), more: rows.length - (m - 1) };
 }
 
 /**
@@ -312,7 +297,7 @@ function isDesktopApp(ua) {
 
 if (typeof module !== "undefined") {
   module.exports = { readQuery, upcomingDates, pastDates, undatedRows, groupRequirements, credentialCards, statusLabel, nextStatus, labelOf, targetYmd,
-    urgency, daysLabel, sizeClass, parseKeyInput, installUrl, parentStatuses, gapSummary, groupByMonth, filterDates, thresholdList, toggleThreshold, timelineModel, monthCells, pickMonth, wordmark, swipeTarget, freshness, chooseKey, safeUrl, isDesktopApp };
+    urgency, daysLabel, sizeClass, parseKeyInput, installUrl, parentStatuses, gapSummary, groupByMonth, filterDates, thresholdList, toggleThreshold, monthCells, pickMonth, monthView, capRows, wordmark, swipeTarget, freshness, chooseKey, safeUrl, isDesktopApp };
 }
 
 // ---------------------------------------------------------------- 画面（ブラウザでだけ動く）
@@ -466,7 +451,7 @@ if (typeof document !== "undefined") (function () {
   }
   function cards() { return credentialCards(state.data.credentials, state.data.requirements, state.data.dates, today()); }
 
-  // ---- 「これから 12 か月」: スマホの幅では月ごとの升（押した月の予定を下に出す）、広い幅では横の帯
+  // ---- 「これから 12 か月」: 月ごとの升。狭い幅では、押した月の予定を下に出す。広い幅（1000 以上）では、升の中に予定の日と名前を並べる
   function monthGrid() {
     var cells = monthCells(state.data.dates, today(), 12), open = pickMonth(cells, state.month);
     var grid = cells.map(function (c) {
@@ -482,22 +467,25 @@ if (typeof document !== "undefined") (function () {
       ? '<div class="mg-list"><p class="mg-t"><span><b>' + sel.month + "</b>月の予定</span><span>" + sel.rows.length + " 件</span></p>" + sel.rows.map(function (r) { return dateRow(r).replace('data-k="d-', 'data-k="md-'); }).join("") + "</div>"
       : '<p class="empty">これから 12 か月の予定はありません。</p>');
   }
+  function monthBoard() {
+    return '<div class="mb">' + monthCells(state.data.dates, today(), 12).map(function (c) {
+      var n = c.rows.length, cap = capRows(c.rows, 4);
+      var note = c.current ? '<small class="now">今月</small>' : c.showYear ? "<small>" + c.year + "</small>" : c.fiscalStart ? "<small>新年度</small>" : "";
+      var head = '<div class="mb-h"><span><b>' + c.month + "</b>月</span>" + note + (n ? "<em>" + n + " 件</em>" : "") + "</div>";
+      var items = cap.shown.map(function (r) {
+        var t = parseYmd(r.target), u = urgency(r.daysLeft), est = r["確定/推定"] === "推定";
+        var text = esc(r.label) + "　" + md(r.target) + "　" + daysLabel(r.daysLeft);
+        return '<button type="button" class="mb-i' + (u ? " " + u : "") + (est ? " est" : "") + '" data-act="date" data-id="' + esc(r.id) + '" data-k="mb-' + esc(r.id) + '" title="' + text + '" aria-label="' + text + '">' +
+          '<span class="mb-t"><i></i><b>' + t.getDate() + "</b><small>" + WD[t.getDay()] + "</small><em>" + (r.inProgress ? "受付中・" : "") + daysLabel(r.daysLeft) + "</em></span>" +
+          '<span class="mb-n">' + esc(r.名称) + "</span></button>";
+      }).join("") + (cap.more ? '<button type="button" class="mb-more" data-act="nav" data-v="dates" data-k="mb-more-' + c.key + '">ほか ' + cap.more + " 件" + ic("arrow") + "</button>" : "");
+      return '<div class="mb-c' + (n ? "" : " none") + (c.current ? " now" : "") + '" role="group" aria-label="' + c.year + " 年 " + c.month + " 月、" + (n ? "予定 " + n + " 件" : "予定なし") + '">' +
+        head + (n ? items : '<p class="mb-e">予定なし</p>') + "</div>";
+    }).join("") + "</div>";
+  }
   function timeline() {
     var title = '<div class="sec-title"><h2>これから 12 か月</h2><span class="legend"><span><i></i>確定</span><span><i class="h"></i>推定</span></span></div>';
-    if (state.size === "compact") return '<section class="card strip">' + title + monthGrid() + "</section>";
-    var m = timelineModel(state.data.dates, today(), 12), h = '<div class="tl-base"></div>';
-    m.months.forEach(function (x, i) {
-      h += '<span class="tl-m" style="left:' + x.pos + '%">' + (x.showYear && !(i === 0 && state.size !== "expanded") ? "<b>" + x.year + "</b>" : "") + x.month + (state.size === "expanded" ? "月" : "") + "</span>";
-      if (i > 0) h += '<span class="tl-g' + (x.fiscalStart ? " fy" : "") + '" style="left:' + x.pos + '%"></span>';
-      if (x.fiscalStart) h += '<span class="tl-fy" style="left:' + x.pos + '%">新年度</span>';
-    });
-    m.ranges.forEach(function (r) { h += '<span class="tl-range" style="left:' + r.from + "%;width:" + (r.to - r.from) + '%"></span>'; });
-    h += '<span class="tl-today" style="left:' + m.todayPos + '%"></span>';
-    m.marks.forEach(function (x) {
-      var text = esc(x.label) + "　" + md(x.target) + "　" + daysLabel(x.daysLeft);
-      h += '<button type="button" class="tl-mark ' + x.urgency + (x.estimated ? " est" : "") + '" style="left:' + x.pos + '%" data-act="date" data-id="' + esc(x.id) + '" title="' + text + '" aria-label="' + text + '"><i></i></button>';
-    });
-    return '<section class="card strip">' + title + '<div class="tl">' + h + "</div></section>";
+    return '<section class="card strip">' + title + (state.mview === "board" ? monthBoard() : monthGrid()) + "</section>";
   }
 
   // ---- ホーム
@@ -836,8 +824,8 @@ if (typeof document !== "undefined") (function () {
     if (ev.key === "Escape" && state.sheet) { state.sheet = null; state.confirmDel = false; state.error = ""; render(); }
   });
   window.addEventListener("resize", function () {
-    var s = sizeClass(window.innerWidth);
-    if (s !== state.size) { state.size = s; refresh(); }
+    var s = sizeClass(window.innerWidth), v = monthView(window.innerWidth);
+    if (s !== state.size || v !== state.mview) { state.size = s; state.mview = v; refresh(); }
   });
   // 開いたままのアプリに戻ってきたら、5 分以上たっていれば読み直す
   document.addEventListener("visibilitychange", function () {
@@ -863,6 +851,7 @@ if (typeof document !== "undefined") (function () {
   function start() {
     var q = readQuery(location.search);
     state.size = sizeClass(window.innerWidth);
+    state.mview = monthView(window.innerWidth);
     setupApp();
     var init = Promise.resolve();
     if (q.liff && typeof liff !== "undefined") {
