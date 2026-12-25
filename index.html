@@ -358,6 +358,59 @@ label.c input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--
 @keyframes side { from { transform: translateX(24px); opacity: .6; } to { transform: none; opacity: 1; } }
 .toast { position: absolute; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 13.5px; z-index: 8; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
 .device:not([data-size="compact"]) .toast { bottom: 28px; }
+/* ---- 低くて横に広い窓（縦置きのモニターを 3 つに分けた窓、低いノート PC の画面など）:
+        ホームの「次の締切・足りないもの・資格の進み具合・12 か月」を、送らずに 1 画面で見せる。「これから 90 日」はその下 */
+@media (min-width: 1000px) and (max-height: 900px) {
+  .device[data-size="expanded"] main { padding: 14px 24px 20px; }
+  .device[data-size="expanded"] .inner { gap: 10px; max-width: none; }
+  .sec-title { margin-bottom: 4px; }
+  .device[data-size="expanded"] .hero-next { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "eyebrow eyebrow" "count title" "count meta"; column-gap: 20px; row-gap: 3px; align-content: center; padding: 12px 22px 14px; }
+  .hero-next .eyebrow { grid-area: eyebrow; }
+  .hero-next .count { grid-area: count; align-self: center; margin: 0; }
+  .hero-next .hero-title { grid-area: title; align-self: end; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+  .hero-next .meta { grid-area: meta; align-self: start; font-size: 12.5px; }
+  .device[data-size="expanded"] .count .num { font-size: 84px; }
+  .device[data-size="expanded"] .count .num.today { font-size: 52px; }
+  .device[data-size="expanded"] .hero-title { font-size: 17px; }
+  .device[data-size="expanded"] .hero-gap { padding: 10px 20px 8px; gap: 3px; }
+  .hero-gap h3 { font-size: 14.5px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+  .hero-gap h3 span { font-size: 12.5px; }
+  .gap-list li { padding: 4px 0; font-size: 13px; gap: 8px; }
+  .gap-list li .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gap-list li .v { font-size: 12.5px; }
+  .hero-gap .linkbtn { font-size: 12.5px; padding: 2px 0; }
+  .hero-gap .more-note { font-size: 12px; }
+  .strip { padding: 9px 12px 10px; }
+  .mb { gap: 6px; margin-top: 2px; }
+  .mb-c { padding: 6px 5px 3px; }
+  .mb-h { padding-bottom: 4px; }
+  .mb-h b { font-size: 21px; }
+  .mb-i { padding: 5px 6px 6px; }
+  .mb-t b { font-size: 19px; }
+  .mb-n { margin-top: 2px; line-height: 1.35; }
+  .device[data-size="expanded"] .home-cols { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .device[data-size="expanded"] .home-cols .cred-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .home-cols .cred-card { padding: 9px 12px 10px; gap: 4px; }
+  .home-cols .cc-name { font-size: 15.5px; }
+  .home-cols .cc-org { font-size: 11.5px; }
+  .home-cols .cc-frac b { font-size: 28px; }
+}
+/* 幅が 1280 以上あれば、資格の進み具合を「次の締切」の右に細く並べる（並べ替えは見た目だけ。:has が無いブラウザでは上の形のまま） */
+@media (min-width: 1280px) and (max-height: 900px) {
+  .device[data-size="expanded"] .inner:has(> .home-cols) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "hero creds" "strip strip" "list list"; }
+  .inner:has(> .home-cols) > section:first-child { grid-area: hero; }
+  .inner:has(> .home-cols) > .strip { grid-area: strip; }
+  .device[data-size="expanded"] .inner:has(> .home-cols) > .home-cols { display: contents; }
+  .inner:has(> .home-cols) > .home-cols > section:first-child { grid-area: creds; display: flex; flex-direction: column; min-width: 0; }
+  .inner:has(> .home-cols) > .home-cols > section:last-child { grid-area: list; }
+  .device[data-size="expanded"] .inner:has(> .home-cols) .home-cols .cred-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; flex: 1; }
+  .inner:has(> .home-cols) .home-cols .cred-card { padding: 6px 12px 7px; gap: 3px; justify-content: center; }
+  .inner:has(> .home-cols) .home-cols .cc-top { align-items: center; }
+  .inner:has(> .home-cols) .home-cols .cc-name { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .inner:has(> .home-cols) .home-cols .cc-org, .inner:has(> .home-cols) .home-cols .cc-next { display: none; }
+  .inner:has(> .home-cols) .home-cols .cc-frac { font-size: 13px; }
+  .inner:has(> .home-cols) .home-cols .cc-frac b { font-size: 21px; }
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>

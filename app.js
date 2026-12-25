@@ -497,7 +497,7 @@ if (typeof document !== "undefined") (function () {
       gap = '<div class="hero-gap"><p class="eyebrow">申請までに足りないもの</p>' +
         "<h3>" + esc(g.date.名称) + "<span>締切 " + md(g.deadline) + "・" + daysLabel(g.deadlineDays) + "</span></h3>" +
         (g.unmet.length ? '<ul class="gap-list">' + g.unmet.slice(0, 4).map(function (r) {
-          return "<li>" + stIcon(r.derived.status) + '<span class="t">' + esc(r.内容) + '</span><span class="v">' + esc(statusLabel(r)) + "</span></li>";
+          return "<li>" + stIcon(r.derived.status) + '<span class="t" title="' + esc(r.内容) + '">' + esc(r.内容) + '</span><span class="v">' + esc(statusLabel(r)) + "</span></li>";
         }).join("") + "</ul>" + (g.unmet.length > 4 ? '<p class="more-note">ほか ' + (g.unmet.length - 4) + " 件</p>" : "") : '<p class="empty">要件はそろっています。</p>') +
         '<button type="button" class="linkbtn" data-act="cred" data-id="' + esc(g.cred.id) + '">' + esc(g.cred.名称) + "の要件をすべて見る" + ic("arrow") + "</button></div>";
     }
